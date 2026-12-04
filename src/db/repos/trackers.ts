@@ -1,4 +1,5 @@
 import { notify } from '@/db/bus';
+import { enqueueWrite, isNetworkError, pendingTrackerDelta, queuedWrites } from '@/db/offline';
 import { maybe, must, supabase } from '@/db/supabase';
 
 export type TrackerType = 'water' | 'steps' | 'sleep' | 'calories';
@@ -11,14 +12,25 @@ export interface TrackerSettings {
   unit_size: number | null;
 }
 
+/** Sunucudaki değer + ağ yokken kuyruğa alınmış ve henüz gönderilmemiş farklar. */
 export async function getTrackerValue(type: TrackerType, date: string) {
   const r = maybe(await supabase.from('daily_trackers').select('value').eq('type', type).eq('date', date).maybeSingle());
-  return r?.value ?? 0;
+  return Math.max(0, (r?.value ?? 0) + pendingTrackerDelta(type, date));
 }
 
-/** Değere delta ekler; sonuç 0'ın altına inmez (sunucuda atomik). */
-export async function addTrackerValue(type: TrackerType, date: string, delta: number) {
+/** Kuyruğa alınmış yazmayı göndermeden doğrudan sunucuya yazar (kuyruk gönderimi için). */
+export async function sendTrackerDelta(type: string, date: string, delta: number) {
   must(await supabase.rpc('add_tracker_value', { p_type: type, p_date: date, p_delta: delta }));
+}
+
+/** Değere delta ekler; sonuç 0'ın altına inmez (sunucuda atomik). Ağ yoksa kuyruğa alır, bağlantı gelince gönderilir. */
+export async function addTrackerValue(type: TrackerType, date: string, delta: number) {
+  try {
+    await sendTrackerDelta(type, date, delta);
+  } catch (e) {
+    if (!isNetworkError(e)) throw e;
+    enqueueWrite({ kind: 'tracker', type, date, delta });
+  }
   notify('daily_trackers');
 }
 
@@ -41,7 +53,12 @@ export async function updateTrackerSettings(type: TrackerType, patch: Partial<Om
 }
 
 export async function getTrackerHistory(type: TrackerType, from: string, to: string): Promise<{ date: string; value: number }[]> {
-  return must(await supabase.from('daily_trackers').select('date, value').eq('type', type).gte('date', from).lte('date', to).order('date'));
+  const rows: { date: string; value: number }[] = must(await supabase.from('daily_trackers').select('date, value').eq('type', type).gte('date', from).lte('date', to).order('date'));
+  const pending = queuedWrites().filter((w) => w.kind === 'tracker' && w.type === type && w.date >= from && w.date <= to);
+  if (!pending.length) return rows;
+  const byDate = new Map(rows.map((r) => [r.date, r.value]));
+  for (const w of pending) if (w.kind === 'tracker') byDate.set(w.date, Math.max(0, (byDate.get(w.date) ?? 0) + w.delta));
+  return [...byDate].map(([date, value]) => ({ date, value })).sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export async function getLatestMeasurement(type: string): Promise<number | null> {

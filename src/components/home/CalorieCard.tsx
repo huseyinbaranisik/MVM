@@ -10,10 +10,10 @@ import { Sheet, SheetRow } from '@/components/ui/Sheet';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { FOOD_CATEGORIES, type FoodCategory, type FoodUnit } from '@/data/foods';
 import { addFood, deleteFoodLog, getFoodLogs, getFoods, getRecentFoods, logFood, type Food } from '@/db/repos/foods';
-import { getSetting } from '@/db/repos/settings';
+import { getSetting, setSetting } from '@/db/repos/settings';
 import { getLatestMeasurement, getTrackerSettings, updateTrackerSettings } from '@/db/repos/trackers';
 import { useDb } from '@/db/useDb';
-import { filterFoods, proteinTarget, suggestCalories, sumMacros } from '@/services/nutrition';
+import { filterFoods, macroTargets, suggestCalories, sumMacros, type MacroGoals } from '@/services/nutrition';
 import { fmtInt, parseNumber } from '@/services/units';
 import { colors, radius, spacing, type } from '@/theme';
 import { t } from '@/i18n';
@@ -22,13 +22,13 @@ const MAX_RESULTS = 40;
 
 export function CalorieCard({ date, size = 'large' }: { date: string; size?: 'small' | 'large' }) {
   const data = useDb(async () => {
-    const [logs, foods, recent, s, profile, weight, height] = await Promise.all([
+    const [logs, foods, recent, s, profile, weight, height, macroGoals] = await Promise.all([
       getFoodLogs(date), getFoods(), getRecentFoods(), getTrackerSettings('calories'),
-      getSetting('profile'), getLatestMeasurement('weight'), getLatestMeasurement('height'),
+      getSetting('profile'), getLatestMeasurement('weight'), getLatestMeasurement('height'), getSetting('macroGoals'),
     ]);
-    return { date, logs, foods, recent, s, weight, suggested: suggestCalories({ weightKg: weight, heightCm: height, age: profile.age, sex: profile.sex }) };
+    return { date, logs, foods, recent, s, weight, macroGoals, suggested: suggestCalories({ weightKg: weight, heightCm: height, age: profile.age, sex: profile.sex }) };
   }, [date], ['food_logs', 'user_foods', 'tracker_settings', 'settings', 'body_measurements']);
-  const [open, setOpen] = useState<'menu' | 'goal' | 'search' | 'grams' | 'new' | 'logs' | null>(null);
+  const [open, setOpen] = useState<'menu' | 'goal' | 'search' | 'grams' | 'new' | 'logs' | keyof MacroGoals | null>(null);
   const [query, setQuery] = useState('');
   const [cat, setCat] = useState<FoodCategory | null>(null);
   const [picked, setPicked] = useState<Food | null>(null);
@@ -43,7 +43,10 @@ export function CalorieCard({ date, size = 'large' }: { date: string; size?: 'sm
   // arama boşken önce son yenenler, sonra kalan yiyecekler
   const results = searching ? filterFoods(data.foods, query, cat).slice(0, MAX_RESULTS)
     : data.foods.filter((f) => !recentNames.has(f.name)).slice(0, MAX_RESULTS);
-  const protein = proteinTarget(data.weight);
+  const targets = macroTargets(goal, data.weight, data.macroGoals);
+  const own = data.macroGoals;
+  const ofTarget = (g: number, target: number | null) => (target ? `${fmtInt(g)} / ${fmtInt(target)} g` : `${fmtInt(g)} g`);
+  const setMacro = (key: keyof MacroGoals, value: number | null) => setSetting('macroGoals', { ...own, [key]: value });
   const suggested = data.suggested;
   const close = () => setOpen(null);
   const choose = (f: Food) => { setPicked(f); setOpen('grams'); };
@@ -67,9 +70,9 @@ export function CalorieCard({ date, size = 'large' }: { date: string; size?: 'sm
         side={
           <>
             <MacroBar protein={total.protein} carbs={total.carbs} fat={total.fat} goal={goal} />
-            <Info color={MACRO_COLORS.protein} label="Protein" value={protein ? `${fmtInt(total.protein)} / ${protein} g` : `${fmtInt(total.protein)} g`} />
-            <Info color={MACRO_COLORS.fat} label={t('Yağ')} value={`${fmtInt(total.fat)} g`} />
-            <Info color={MACRO_COLORS.carbs} label={t('Karbonhidrat')} value={`${fmtInt(total.carbs)} g`} />
+            <Info color={MACRO_COLORS.protein} label="Protein" value={ofTarget(total.protein, targets.protein)} />
+            <Info color={MACRO_COLORS.fat} label={t('Yağ')} value={ofTarget(total.fat, targets.fat)} />
+            <Info color={MACRO_COLORS.carbs} label={t('Karbonhidrat')} value={ofTarget(total.carbs, targets.carbs)} />
           </>
         }
         footer={
@@ -114,6 +117,15 @@ export function CalorieCard({ date, size = 'large' }: { date: string; size?: 'sm
         ) : (
           <SheetRow label={t('Önerilen hedef')} value={t('Profili doldur')} onPress={() => { close(); router.navigate('/profile'); }} />
         )}
+        <SheetRow label={t('Protein hedefi')} value={targets.protein ? `${fmtInt(targets.protein)} g${own.protein == null ? ` · ${t('otomatik')}` : ''}` : '—'}
+          onPress={() => setOpen('protein')} />
+        <SheetRow label={t('Karbonhidrat hedefi')} value={`${fmtInt(targets.carbs)} g${own.carbs == null ? ` · ${t('otomatik')}` : ''}`}
+          onPress={() => setOpen('carbs')} />
+        <SheetRow label={t('Yağ hedefi')} value={`${fmtInt(targets.fat)} g${own.fat == null ? ` · ${t('otomatik')}` : ''}`}
+          onPress={() => setOpen('fat')} />
+        {own.protein != null || own.carbs != null || own.fat != null ? (
+          <SheetRow label={t('Makro hedeflerini otomatiğe al')} onPress={() => setSetting('macroGoals', { protein: null, carbs: null, fat: null })} />
+        ) : null}
         <SheetRow label={t('Bugünkü kayıtlar')} value={String(data.logs.length)} onPress={() => setOpen('logs')} />
         <SheetRow label={t('Geçmişi gör')} onPress={() => { close(); router.push('/tracker/calories'); }} />
       </Sheet>
@@ -130,6 +142,14 @@ export function CalorieCard({ date, size = 'large' }: { date: string; size?: 'sm
         visible={open === 'goal'} onClose={close} title={t('Günlük kalori hedefi')} suffix="kcal" initial={goal} min={499}
         onSubmit={(v) => updateTrackerSettings('calories', { goal: Math.round(v) })}
       />
+      {(['protein', 'carbs', 'fat'] as const).map((key) => (
+        <NumberPrompt key={key}
+          visible={open === key} onClose={close} suffix="g" min={0}
+          title={key === 'protein' ? t('Protein hedefi') : key === 'carbs' ? t('Karbonhidrat hedefi') : t('Yağ hedefi')}
+          initial={targets[key] ?? undefined}
+          onSubmit={(v) => setMacro(key, Math.round(v))}
+        />
+      ))}
     </>
   );
 }

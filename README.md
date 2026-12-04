@@ -6,7 +6,7 @@
   <a href="#demo">Demo</a> · <a href="#what-it-does">What it does</a> · <a href="#home-screen-widget">Widget</a> · <a href="#how-it-works">How it works</a> · <a href="#run-it">Run it</a> · <a href="#türkçe">Türkçe</a>
 </p>
 
-MVM is a personal Android app for strength training and daily habits. Plan your week, log your sets, and track water, steps, sleep and calories. A daily streak and a level path keep you going. The interface is in Turkish.
+MVM is a personal Android app for strength training and daily habits. Plan your week, log your sets, and track water, steps, sleep and calories. A daily streak and a level path keep you going. The app is in Turkish and English.
 
 **Download:** `app-release.apk` from the [latest release](https://github.com/huseyinbaranisik/MVM/releases/latest). New versions install over the old one; your data stays in your account.
 
@@ -28,11 +28,12 @@ MVM is a personal Android app for strength training and daily habits. Plan your 
   <tr><td><b>Weekly program</b></td><td>Give each day workouts, a walk or rest. Templates support sets, rep ranges, timed holds, rest, per-side work and supersets. Up to 10 templates.</td></tr>
   <tr><td><b>Live workout</b></td><td>See your previous values, pick kg and reps on a wheel, use the rest timer and stopwatch. A summary shows duration, volume and personal records.</td></tr>
   <tr><td><b>Exercise library</b></td><td>About 260 exercises. Pick regions or single muscles on the body map. Each exercise shows your record, best 1RM and a progress chart.</td></tr>
-  <tr><td><b>Daily trackers</b></td><td>Water, steps, sleep and calories as rings and charts. Steps come from Health Connect, or from the phone's sensor while the app is open.</td></tr>
+  <tr><td><b>Daily trackers</b></td><td>Water, steps, sleep and calories as rings and charts. Steps come from Health Connect or the phone's step counter, which is also read every 15 minutes in the background so steps land on the right day. The calorie card shows protein, carbs and fat in one colored bar, each with its own goal.</td></tr>
   <tr><td><b>Tasks</b></td><td>A checklist on the home screen. Tasks are daily or weekly.</td></tr>
   <tr><td><b>Streak and level</b></td><td>Finish your workout, or hit your step goal or tasks on a rest day, to keep the streak. Earn XP, climb nine ranks and 100 levels. Streak freezes (up to 3) cover missed days.</td></tr>
-  <tr><td><b>Statistics</b></td><td>Weight with a goal line, workouts, volume, water, steps, calories and sleep over 7, 30, 90 days or a year.</td></tr>
-  <tr><td><b>Look and feel</b></td><td>Fifteen themes plus a custom one. Drag cards to arrange the home screen. Sound effects can be turned off.</td></tr>
+  <tr><td><b>Statistics</b></td><td>Weight with a goal line, workouts, volume, water, steps, calories, sleep and total XP over 7, 30, 90 days or a year. Show every chart as lines or bars.</td></tr>
+  <tr><td><b>Look and feel</b></td><td>Turkish or English. Fifteen themes plus a custom one; theme and language follow your account to a new phone. Drag cards to arrange the home screen. Sound effects can be turned off.</td></tr>
+  <tr><td><b>Offline</b></td><td>Without a connection the app shows your last data. Water, steps and tasks you log are queued and sent when you're back online.</td></tr>
 </table>
 
 ## Home screen widget
@@ -96,7 +97,7 @@ npx expo lint
 npx jest
 ```
 
-Release APK: `npx expo prebuild --platform android`, then `gradlew.bat assembleRelease` in `android/`.
+Release APK in the cloud with EAS (profile `apk` in `eas.json`): `npx eas-cli@latest build -p android --profile apk`. Locally: `npx expo prebuild --platform android`, then `gradlew.bat assembleRelease` in `android/`.
 
 README figures: `tools/render_figures.py`. Icon: `tools/make_logo.py`. Sounds: `tools/make_sounds.py`.
 
@@ -104,7 +105,7 @@ README figures: `tools/render_figures.py`. Icon: `tools/make_logo.py`. Sounds: `
 > On Windows, build from an ASCII path such as `C:\dev\mvm`, and use a CMake with Ninja 1.12 or newer (`cmake.dir` in `android/local.properties`).
 
 > [!NOTE]
-> The app needs a connection. Health Connect, the widget and sounds don't work in Expo Go. The APK is for 64-bit ARM phones. The theme is saved on the device.
+> Signing in and the first setup need a connection; after that the app opens offline with your last data. Health Connect, the widget, background step reading and sounds don't work in Expo Go. The APK is for 64-bit ARM phones. Screenshots in the figures are from v1.4.0.
 
 ## Credits
 
@@ -133,11 +134,12 @@ MVM, kuvvet antrenmanı ve günlük alışkanlıklar için kişisel bir Android 
   <tr><td><b>Haftalık program</b></td><td>Her güne antrenman, yürüyüş ya da dinlenme ver. Şablonlarda set, tekrar, süreli hareket, dinlenme, tek taraf ve süperset var. En fazla 10 şablon.</td></tr>
   <tr><td><b>Canlı antrenman</b></td><td>Önceki değerleri gör, kg ve tekrarı kaydırarak seç, dinlenme sayacı ve kronometreyi kullan. Sonunda süre, hacim ve rekorlarla özet.</td></tr>
   <tr><td><b>Hareket kütüphanesi</b></td><td>Yaklaşık 260 hareket. Haritada bölge ya da tek kas seç. Her harekette rekor, en iyi 1RM ve ilerleme grafiği.</td></tr>
-  <tr><td><b>Günlük takip</b></td><td>Su, adım, uyku ve kalori halkaları ve grafikleri. Adımlar Health Connect'ten ya da uygulama açıkken telefon sensöründen gelir.</td></tr>
+  <tr><td><b>Günlük takip</b></td><td>Su, adım, uyku ve kalori halkaları ve grafikleri. Adımlar Health Connect'ten ya da telefonun adım sayacından gelir; sayaç arka planda da 15 dakikada bir okunur, adımlar doğru güne yazılır. Kalori kartında protein, karbonhidrat ve yağ tek renkli çubukta, her biri kendi hedefiyle.</td></tr>
   <tr><td><b>Görevler</b></td><td>Ana ekranda liste. Görevler günlük ya da haftalık.</td></tr>
   <tr><td><b>Seri ve seviye</b></td><td>Antrenmanı bitir, dinlenme gününde adım hedefini ya da görevleri tamamla. XP kazan, dokuz rank ve 100 seviye. Dondurma hakları (en fazla 3) kaçan günü korur.</td></tr>
-  <tr><td><b>İstatistik</b></td><td>Hedef çizgili kilo grafiği; antrenman, hacim, su, adım, kalori ve uyku. 7, 30, 90 gün ya da 1 yıl.</td></tr>
-  <tr><td><b>Görünüm</b></td><td>On beş tema ve özel tema. Ana ekran kartlarını sürükleyerek diz. Ses efektleri kapatılabilir.</td></tr>
+  <tr><td><b>İstatistik</b></td><td>Hedef çizgili kilo grafiği; antrenman, hacim, su, adım, kalori, uyku ve toplam XP. 7, 30, 90 gün ya da 1 yıl. Grafikler çizgi ya da sütun olarak gösterilebilir.</td></tr>
+  <tr><td><b>Görünüm</b></td><td>Türkçe ya da İngilizce. On beş tema ve özel tema; tema ve dil hesabınla yeni telefona gelir. Ana ekran kartlarını sürükleyerek diz. Ses efektleri kapatılabilir.</td></tr>
+  <tr><td><b>Çevrimdışı</b></td><td>Bağlantı yokken son verilerin görünür. Su, adım ve görev kayıtları kuyruğa alınır, bağlantı gelince gönderilir.</td></tr>
 </table>
 
 ### Ana ekran widget'ı
@@ -160,13 +162,13 @@ Veri değişince yalnızca onu kullanan ekranlar yenilenir. Temel kurallar (seri
 
 ### Çalıştırma
 
-`npm install`, `.env` dosyasına Supabase bilgilerini yaz, `supabase/migrations/` dosyalarını uygula, sonra `npx expo start`. Kontroller: `npx tsc --noEmit`, `npx expo lint`, `npx jest`. APK: `npx expo prebuild --platform android`, sonra `android/` içinde `gradlew.bat assembleRelease`.
+`npm install`, `.env` dosyasına Supabase bilgilerini yaz, `supabase/migrations/` dosyalarını uygula, sonra `npx expo start`. Kontroller: `npx tsc --noEmit`, `npx expo lint`, `npx jest`. APK bulutta EAS ile (`eas.json` içindeki `apk` profili): `npx eas-cli@latest build -p android --profile apk`. Yerelde: `npx expo prebuild --platform android`, sonra `android/` içinde `gradlew.bat assembleRelease`.
 
 > [!WARNING]
 > Windows'ta `C:\dev\mvm` gibi ASCII bir yoldan derle ve Ninja 1.12+ içeren bir CMake kullan (`android/local.properties` içinde `cmake.dir`).
 
 > [!NOTE]
-> Uygulama bağlantı ister. Health Connect, widget ve sesler Expo Go'da çalışmaz. APK 64 bit ARM telefonlar içindir. Tema cihazda saklanır.
+> Giriş ve ilk kurulum bağlantı ister; sonrasında uygulama son verilerle çevrimdışı açılır. Health Connect, widget, arka plan adım okuması ve sesler Expo Go'da çalışmaz. APK 64 bit ARM telefonlar içindir. Şekillerdeki ekran görüntüleri v1.4.0'dan.
 
 ### Emeği geçenler
 

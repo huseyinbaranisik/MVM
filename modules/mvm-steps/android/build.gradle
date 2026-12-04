@@ -13,3 +13,8 @@ android {
     versionName "1.0.0"
   }
 }
+
+dependencies {
+  // arka planda 15 dk'da bir adım sayacı okuması
+  implementation "androidx.work:work-runtime-ktx:2.10.0"
+}

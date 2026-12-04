@@ -19,6 +19,8 @@ import { supabase } from '@/db/supabase';
 import '@/services/notifications'; // bildirim gösterim davranışını kaydeder
 import { colors, spacing, type } from '@/theme';
 import { t } from '@/i18n';
+import { OfflineSync } from '@/components/OfflineSync';
+import { clearOfflineData } from '@/db/offline';
 
 const navTheme = {
   ...(colors.dark ? DarkTheme : DefaultTheme),
@@ -54,6 +56,7 @@ function AuthGate({ children }: { children: ReactNode }) {
     // ilk oturum ve token yenileme olaylarında her şeyi yeniden yükletme: açılışta tüm sorgular iki kez çalışıyordu
     const { data } = supabase.auth.onAuthStateChange((e, s) => {
       setSession(s);
+      if (e === 'SIGNED_OUT') clearOfflineData(); // başka hesabın saklanmış verisi görünmesin
       if (e === 'SIGNED_IN' || e === 'SIGNED_OUT' || e === 'USER_UPDATED') notify('*');
     });
     return () => data.subscription.unsubscribe();
@@ -94,6 +97,7 @@ export default function RootLayout() {
       <ThemeProvider value={navTheme}>
         <AuthGate>
             <PrefsSync />
+            <OfflineSync />
             <StreakSync />
             <WidgetSync />
             <Stack screenOptions={{ headerShown: false, animation: 'ios_from_right', contentStyle: { backgroundColor: colors.background } }}>

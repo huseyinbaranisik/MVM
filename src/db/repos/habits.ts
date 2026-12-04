@@ -1,4 +1,5 @@
 import { notify } from '@/db/bus';
+import { enqueueWrite, isNetworkError, pendingHabit } from '@/db/offline';
 import { must, supabase } from '@/db/supabase';
 import { weekday } from '@/services/dates';
 
@@ -26,12 +27,25 @@ export async function getHabitsForDate(date: string): Promise<Habit[]> {
     supabase.from('habit_logs').select('habit_id').eq('date', date),
   ]);
   const done = new Set(must(logs).map((l) => l.habit_id as number));
-  return must(habits).filter((h) => habitVisibleOn(h, date)).map((h) => ({ ...h, done: done.has(h.id) ? 1 : 0 }));
+  // ağ yokken kuyruğa alınmış işaretler sunucudakinin yerine geçer
+  return must(habits).filter((h) => habitVisibleOn(h, date))
+    .map((h) => ({ ...h, done: (pendingHabit(h.id, date) ?? done.has(h.id)) ? 1 : 0 }));
 }
 
-export async function setHabitDone(habitId: number, date: string, done: boolean) {
+/** Kuyruğa alınmış işareti doğrudan sunucuya yazar (kuyruk gönderimi için). */
+export async function sendHabitDone(habitId: number, date: string, done: boolean) {
   if (done) must(await supabase.from('habit_logs').upsert({ habit_id: habitId, date }, { ignoreDuplicates: true }));
   else must(await supabase.from('habit_logs').delete().eq('habit_id', habitId).eq('date', date));
+}
+
+/** Ağ yoksa işaret kuyruğa alınır, bağlantı gelince gönderilir. */
+export async function setHabitDone(habitId: number, date: string, done: boolean) {
+  try {
+    await sendHabitDone(habitId, date, done);
+  } catch (e) {
+    if (!isNetworkError(e)) throw e;
+    enqueueWrite({ kind: 'habit', habitId, date, done });
+  }
   notify('habit_logs');
 }
 

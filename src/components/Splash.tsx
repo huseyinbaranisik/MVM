@@ -11,8 +11,10 @@ const AnimatedPolyline = Animated.createAnimatedComponent(Polyline);
 const POINTS = '24,72 24,30 50,56 76,30 76,72';
 const LENGTH = 42 * 2 + 26 * Math.SQRT2 * 2;
 const SIZE = 120; // yerel açılış görselindeki M ile aynı boyut (app.json imageWidth)
-export const SPLASH_MS = 2500;
-const DRAW_MS = 2000;
+// Uygulama arkada yüklenirken oynar; uzun tutmak açılışı yavaş hissettiriyordu (eskiden 2,5 sn)
+export const SPLASH_MS = 1400;
+const DRAW_MS = 1000;
+const HOLD_MS = 150; // M dolup büyüdükten sonra sönmeden önceki kısa bekleme
 
 /**
  * Açılış animasyonu: soluk M'nin üzerinde çizgi sol alttan başlayıp harfi doldurur, dolunca M hafifçe büyür, ekran söner.
@@ -25,11 +27,11 @@ export function Splash({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     progress.set(withTiming(1, { duration: DRAW_MS, easing: Easing.inOut(Easing.cubic) }));
-    scale.set(withSequence(withTiming(1, { duration: DRAW_MS }), withTiming(1.14, { duration: 220, easing: Easing.out(Easing.quad) }),
-      withTiming(1.1, { duration: 120 })));
-    fade.set(withSequence(withTiming(1, { duration: DRAW_MS + 300 }), withTiming(0, { duration: SPLASH_MS - DRAW_MS - 300 })));
-    const t = setTimeout(onDone, SPLASH_MS);
-    return () => clearTimeout(t);
+    scale.set(withSequence(withTiming(1, { duration: DRAW_MS }), withTiming(1.14, { duration: 160, easing: Easing.out(Easing.quad) }),
+      withTiming(1.1, { duration: 90 })));
+    fade.set(withSequence(withTiming(1, { duration: DRAW_MS + HOLD_MS }), withTiming(0, { duration: SPLASH_MS - DRAW_MS - HOLD_MS })));
+    const timer = setTimeout(onDone, SPLASH_MS);
+    return () => clearTimeout(timer);
   }, [progress, scale, fade, onDone]);
 
   const stroke = useAnimatedProps(() => ({ strokeDashoffset: LENGTH * (1 - progress.get()) }));

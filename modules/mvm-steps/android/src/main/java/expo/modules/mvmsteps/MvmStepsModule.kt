@@ -35,9 +35,11 @@ class MvmStepsModule : Module() {
           if (done) return
           done = true
           sm.unregisterListener(this)
+          val now = System.currentTimeMillis()
           promise.resolve(mapOf(
             "steps" to event.values[0].toDouble(),
-            "bootTime" to (System.currentTimeMillis() - SystemClock.elapsedRealtime()).toDouble(),
+            "bootTime" to (now - SystemClock.elapsedRealtime()).toDouble(),
+            "time" to now.toDouble(),
           ))
         }
 
@@ -48,9 +50,28 @@ class MvmStepsModule : Module() {
         if (!done) {
           done = true
           sm.unregisterListener(listener)
-          promise.resolve(mapOf("steps" to -1.0, "bootTime" to 0.0))
+          promise.resolve(mapOf("steps" to -1.0, "bootTime" to 0.0, "time" to System.currentTimeMillis().toDouble()))
         }
       }, 4000)
+    }
+
+    /** Arka plan okumasını (15 dk'da bir) kurar; zaten kuruluysa dokunmaz. */
+    Function("startBackgroundLogging") {
+      appContext.reactContext?.let { StepLogWorker.schedule(it.applicationContext) }
+      Unit
+    }
+
+    /** Arka planda alınmış okumalar, eskiden yeniye. */
+    Function("readStepLog") {
+      val ctx = appContext.reactContext ?: return@Function emptyList<Map<String, Double>>()
+      StepLog.read(ctx.applicationContext).sortedBy { it.time }
+        .map { mapOf("steps" to it.steps, "bootTime" to it.bootTime, "time" to it.time) }
+    }
+
+    /** upTo (dahil) zamanına kadarki okumaları siler (işlendikten sonra). */
+    Function("clearStepLog") { upTo: Double ->
+      appContext.reactContext?.let { StepLog.clear(it.applicationContext, upTo) }
+      Unit
     }
   }
 }

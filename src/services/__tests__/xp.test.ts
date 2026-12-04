@@ -1,4 +1,29 @@
-import { freezesBetween, levelFromXp, levelReward, rankOf, streakXp, totalXp, xpForLevel } from '../xp';
+import { cumulativeXp, dailyXp, freezesBetween, levelFromXp, levelReward, rankOf, streakXp, totalXp, xpForLevel } from '../xp';
+
+describe('günlük XP', () => {
+  const events = {
+    workoutDates: ['2026-11-01', '2026-11-03'], setDates: ['2026-11-01', '2026-11-01', '2026-11-03'],
+    habitDates: ['2026-11-02'], waterDays: ['2026-11-02'], stepDays: ['2026-11-03'],
+    streak: [
+      { date: '2026-11-01', status: 'completed' as const }, { date: '2026-11-02', status: 'completed' as const },
+      { date: '2026-11-03', status: 'missed' as const },
+    ],
+  };
+  it('günlere dağıtılan XP toplamı totalXp ile aynı', () => {
+    const daily = dailyXp(events);
+    const sum = [...daily.values()].reduce((a, v) => a + v, 0);
+    expect(sum).toBe(totalXp({
+      workouts: 2, sets: 3, habitLogs: 1, waterDays: 1, stepDays: 1, streak: events.streak.map((s) => s.status),
+    }));
+  });
+  it('birikim aralık öncesini de sayar ve azalmaz', () => {
+    const daily = dailyXp(events);
+    const pts = cumulativeXp(daily, ['2026-11-02', '2026-11-03', '2026-11-04']);
+    expect(pts[0].value).toBe((daily.get('2026-11-01') ?? 0) + (daily.get('2026-11-02') ?? 0));
+    expect(pts[2].value).toBe([...daily.values()].reduce((a, v) => a + v, 0));
+    expect(pts[1].value).toBeLessThanOrEqual(pts[2].value);
+  });
+});
 
 describe('XP', () => {
   it('seviye eşikleri', () => {

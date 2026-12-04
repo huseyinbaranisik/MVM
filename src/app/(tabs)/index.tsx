@@ -45,8 +45,8 @@ export default function TodayScreen() {
   const level = useDb(getLevel, [], XP_TABLES)?.level;
   const [morningPrompt, setMorningPrompt] = useState(false);
 
-  // Adımlar: telefonun donanım adım sayacı uygulama kapalıyken de sayar; açılışta, uygulamaya dönünce ve 15 sn'de bir okunur,
-  // aradaki fark eklenir. Health Connect bağlıysa ondaki günlük toplam daha yüksekse günü yükseltir (saat vb. kaynaklar);
+  // Adımlar: telefonun donanım adım sayacı uygulama kapalıyken de sayar; arka planda 15 dk'da bir (WorkManager), açılışta,
+  // uygulamaya dönünce ve 15 sn'de bir okunur; aradaki farklar okuma zamanına göre günlere eklenir. Health Connect bağlıysa ondaki günlük toplam daha yüksekse günü yükseltir (saat vb. kaynaklar);
   // yükseltme olduğu için iki kaynak adımları iki kez saymaz. Sayaç yoksa (Expo Go) uygulama açıkken sensör sayar.
   useEffect(() => {
     let stop: (() => void) | null = null;

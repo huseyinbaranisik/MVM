@@ -614,6 +614,12 @@ const en: Record<string, string> = {
   'Esneme': 'Stretching',
   'Makrolar: protein {p} kcal, karbonhidrat {c} kcal, yağ {f} kcal': 'Macros: protein {p} kcal, carbs {c} kcal, fat {f} kcal',
   'Çizgi': 'Line',
+  'Seviye': 'Level',
+  'Toplam XP': 'Total XP',
+  'Karbonhidrat hedefi': 'Carbs goal',
+  'Yağ hedefi': 'Fat goal',
+  'otomatik': 'auto',
+  'Makro hedeflerini otomatiğe al': 'Reset macro goals to auto',
   'Sütun': 'Bar',
 };
 

@@ -17,6 +17,8 @@ import { bucket, weeklyTotals, type Point } from '@/services/stats';
 import { fmtDec, fmtInt } from '@/services/units';
 import { colors, radius, spacing, type } from '@/theme';
 import { isEn, t } from '@/i18n';
+import { getDailyXp, XP_TABLES } from '@/db/repos/xp';
+import { cumulativeXp } from '@/services/xp';
 
 type Range = '7' | '30' | '90' | '365';
 type IconName = Parameters<typeof Icon>[0]['name'];
@@ -41,6 +43,8 @@ export default function StatsScreen() {
     profile: await getSetting('profile'),
   }), [], ['body_measurements', 'settings']);
   const b = (p: Point[]) => bucket(p, from, to);
+  const xpDaily = useDb(getDailyXp, [], XP_TABLES);
+  const xpPoints = xpDaily ? b(cumulativeXp(xpDaily, Array.from({ length: Number(range) }, (_, i) => addDays(from, i)))) : [];
   const target = body?.profile.targetWeightKg ?? null;
   const weight = body?.weights.at(-1)?.value ?? null;
 
@@ -106,6 +110,9 @@ export default function StatsScreen() {
           <Appear index={8}><StatChart kind={chart} title={t('Su')} unit="ml" points={b(d.water)} color={colors.ice} goal={d.goals.water} height={110} /></Appear>
           <Appear index={9}><StatChart kind={chart} title={t('Uyku')} unit={t('sa')} digits={1} points={b(d.sleep)} color={colors.primary} goal={d.goals.sleep != null ? d.goals.sleep / 60 : null} height={110} /></Appear>
           <Appear index={10}><StatChart kind={chart} title={t('Kalori')} unit="kcal" points={b(d.calories)} color={colors.warning} goal={d.goals.calories} height={110} /></Appear>
+
+          <Appear index={11}><Text style={styles.section}>{t('Seviye')}</Text></Appear>
+          <Appear index={12}><StatChart kind={chart} title={t('Toplam XP')} unit="XP" points={xpPoints} color={colors.accent} height={110} /></Appear>
         </>
       )}
 

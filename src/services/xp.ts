@@ -86,3 +86,38 @@ export function levelFromXp(xp: number) {
   }
   return { level, intoLevel: rest, needed, rank: rankOf(level), total: Math.max(0, Math.floor(xp)) };
 }
+
+/** XP'nin tarihli kaynakları: her öğe bir olayın günü (aynı gün birden çok olabilir). */
+export interface XpEvents {
+  workoutDates: string[]; setDates: string[]; habitDates: string[]; waterDays: string[]; stepDays: string[];
+  /** tarih sırasında */
+  streak: { date: string; status: StreakDayStatus }[];
+}
+
+/** Gün başına kazanılan XP; toplamı totalXp ile aynıdır (seri XP'si de seri sayacıyla gün gün dağıtılır). */
+export function dailyXp(e: XpEvents) {
+  const out = new Map<string, number>();
+  const add = (d: string, xp: number) => out.set(d, (out.get(d) ?? 0) + xp);
+  e.workoutDates.forEach((d) => add(d, XP_RULES.workout));
+  e.setDates.forEach((d) => add(d, XP_RULES.set));
+  e.habitDates.forEach((d) => add(d, XP_RULES.habit));
+  e.waterDays.forEach((d) => add(d, XP_RULES.waterDay));
+  e.stepDays.forEach((d) => add(d, XP_RULES.stepDay));
+  let run = 0;
+  for (const s of e.streak) {
+    if (s.status === 'completed') add(s.date, XP_RULES.streakDay * Math.min(++run, XP_RULES.streakCap));
+    else if (s.status === 'missed') run = 0;
+  }
+  return out;
+}
+
+/** Aralıktaki her gün için o güne kadar biriken toplam XP (aralık öncesi kazanılanlar dahil). */
+export function cumulativeXp(daily: Map<string, number>, days: string[]) {
+  const sorted = [...daily].sort(([a], [b]) => a.localeCompare(b));
+  let total = 0;
+  let i = 0;
+  return days.map((date) => {
+    while (i < sorted.length && sorted[i][0] <= date) total += sorted[i++][1];
+    return { date, value: total };
+  });
+}

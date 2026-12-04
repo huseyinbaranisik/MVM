@@ -3,7 +3,7 @@ import { muscles } from '@/data/muscleMap';
 import { seedExercises } from '@/data/seedExercises';
 
 import { builtInExercises, exercisesForMuscles, fromUserRow, matchesMuscles, musclesOfRegion, regionsOf, sortForLibrary } from '../catalog';
-import { filterFoods, proteinTarget, suggestCalories, sumMacros } from '../nutrition';
+import { filterFoods, macroTargets, proteinTarget, suggestCalories, sumMacros } from '../nutrition';
 import { buildDayInputs, computeStreak, diffStreakDays, nextStreakReminder } from '../streakService';
 import { adjustRestState, bestsByExercise, exerciseStats, regionVolume, sessionHistory } from '../workout';
 
@@ -169,5 +169,18 @@ describe('hareket geçmişi', () => {
     expect(h.map((x) => x.date)).toEqual(['2026-11-03', '2026-11-10']);
     expect(h[1]).toMatchObject({ maxKg: 60, sets: 2, volume: 740, best: { kg: 60, reps: 5 }, e1rm: 70 });
     expect(h[0].e1rm).toBe(66.7);
+  });
+});
+
+describe('makro hedefleri', () => {
+  it('girilmeyen hedefler kaloriden ve kilodan hesaplanır', () => {
+    // 2000 kcal, 70 kg: protein 126 g (504 kcal), yağ %25 = 56 g (504 kcal), karbonhidrat kalan 992 kcal = 248 g
+    expect(macroTargets(2000, 70, null)).toEqual({ protein: 126, fat: 56, carbs: 248 });
+  });
+  it('kullanıcının girdiği hedef önceliklidir, karbonhidrat kalandan hesaplanır', () => {
+    expect(macroTargets(2000, 70, { protein: 150, carbs: null, fat: 60 })).toEqual({ protein: 150, fat: 60, carbs: 215 });
+  });
+  it('kilo yoksa protein hedefi yok', () => {
+    expect(macroTargets(2000, null, null).protein).toBeNull();
   });
 });

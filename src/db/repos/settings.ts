@@ -3,6 +3,7 @@ import { maybe, must, supabase } from '@/db/supabase';
 import { today } from '@/services/dates';
 import { DEFAULT_LAYOUT, sanitize, type HomeItem } from '@/services/homeLayout';
 import type { DevicePrefs } from '@/services/devicePrefs';
+import type { MacroGoals } from '@/services/nutrition';
 import { DEFAULT_RULE, type StreakRule } from '@/services/streakService';
 
 export interface Settings {
@@ -24,6 +25,8 @@ export interface Settings {
   levelRewards: { level: number; grants: { date: string; count: number }[] } | null;
   /** Tema, özel renkler ve dil: cihazda da tutulur, yeni telefona buradan gelir (PrefsSync). */
   appearance: DevicePrefs | null;
+  /** Kullanıcının girdiği makro hedefleri (g); null alan = otomatik (macroTargets). */
+  macroGoals: MacroGoals;
 }
 
 /** Kayıt yoksa kullanılan değerler. startDate ilk girişte (bootstrap) kalıcı yazılır. */
@@ -40,6 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
   homeLayout: DEFAULT_LAYOUT,
   levelRewards: null,
   appearance: null,
+  macroGoals: { protein: null, carbs: null, fat: null },
 };
 
 export async function getSetting<K extends keyof Settings>(key: K): Promise<Settings[K]> {

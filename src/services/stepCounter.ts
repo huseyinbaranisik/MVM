@@ -2,10 +2,11 @@ import { Pedometer } from 'expo-sensors';
 
 import { notify } from '@/db/bus';
 import { addTrackerValue } from '@/db/repos/trackers';
-import { today } from '@/services/dates';
-import { readStepCounter } from '../../modules/mvm-steps';
+import { toDateStr, type DateStr } from '@/services/dates';
+import { clearStepLog, readStepCounter, readStepLog, startBackgroundLogging } from '../../modules/mvm-steps';
 
-export interface CounterState { steps: number; bootTime: number }
+/** time: okuma anı (epoch ms); eski sürümlerden kalan kayıtta yok. */
+export interface CounterState { steps: number; bootTime: number; time?: number }
 
 const KEY = 'mvm.stepCounter';
 const BOOT_TOLERANCE = 60_000; // açılış zamanı hesabı birkaç sn oynar
@@ -22,6 +23,41 @@ export function counterDelta(prev: CounterState | null, cur: CounterState) {
   return d > 0 && d < MAX_DELTA ? Math.round(d) : 0;
 }
 
+const localDay = (ms: number) => toDateStr(new Date(ms));
+
+/** İki okuma arasındaki adımları geçen süreye göre günlere böler (gece yarısını aşan aralıklar için). */
+function split(out: Map<DateStr, number>, steps: number, from: number | undefined, to: number, dayOf: (ms: number) => DateStr) {
+  const add = (day: DateStr, n: number) => { if (n > 0) out.set(day, (out.get(day) ?? 0) + n); };
+  if (from == null || to <= from || dayOf(from) === dayOf(to)) { add(dayOf(to), steps); return; }
+  let cursor = from;
+  let given = 0;
+  for (let guard = 0; guard < 60 && dayOf(cursor) !== dayOf(to); guard++) {
+    const midnight = new Date(cursor);
+    midnight.setHours(24, 0, 0, 0);
+    const end = Math.min(midnight.getTime(), to);
+    const n = Math.round((steps * (end - cursor)) / (to - from));
+    add(dayOf(cursor), n);
+    given += n;
+    cursor = end;
+  }
+  add(dayOf(to), steps - given);
+}
+
+/**
+ * Sıralı okumalardan günlük adımlar. Her iki okuma arasındaki fark, okumaların zamanına göre güne yazılır;
+ * arada gece yarısı varsa süreye göre bölünür. Arka plan okuması 15 dk'da bir olduğu için bölünen aralık kısadır.
+ */
+export function distributeSteps(prev: CounterState | null, readings: CounterState[], dayOf: (ms: number) => DateStr = localDay) {
+  const out = new Map<DateStr, number>();
+  let p = prev;
+  for (const r of readings) {
+    const d = counterDelta(p, r);
+    if (d > 0) split(out, d, p?.time, r.time ?? Date.now(), dayOf);
+    p = r;
+  }
+  return out;
+}
+
 let busy = false;
 
 /**
@@ -32,8 +68,8 @@ let busy = false;
 export type CounterResult = 'ok' | 'idle' | 'none';
 
 /**
- * Donanım adım sayacını okur ve son okumadan beri atılan adımları bugüne ekler (uygulama kapalıyken atılanlar dahil).
- * shortcut: kapalıyken atılan adımların hepsi okunduğu güne yazılır; gece yarısını aşan aralık bölünmez.
+ * Donanım adım sayacını okur; uygulama kapalıyken arka planda (15 dk'da bir) alınmış okumalarla birlikte
+ * son işlenen okumadan beri atılan adımları ait oldukları günlere ekler.
  */
 export async function syncStepCounter(): Promise<CounterResult> {
   if (busy) return 'ok';
@@ -42,17 +78,21 @@ export async function syncStepCounter(): Promise<CounterResult> {
     if (!(await Pedometer.requestPermissionsAsync()).granted) return 'none';
     const r = await readStepCounter();
     if (!r) return 'none';
-    if (r.steps < 0) return 'idle';
+    startBackgroundLogging();
     let prev: CounterState | null = null;
     try { prev = JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { prev = null; }
-    const d = counterDelta(prev, r);
-    // önce kaydet: yazma başarısız olsa da aynı adımlar ikinci kez eklenmesin
-    localStorage.setItem(KEY, JSON.stringify(r));
-    if (d > 0) {
-      await addTrackerValue('steps', today(), d);
-      notify('daily_trackers');
-    }
-    return 'ok';
+    const readings = [...readStepLog(), ...(r.steps >= 0 ? [r] : [])]
+      .filter((x) => x.steps >= 0 && (prev?.time == null || x.time > prev.time))
+      .sort((a, b) => a.time - b.time);
+    const last = readings.at(-1);
+    if (!last) return r.steps < 0 ? 'idle' : 'ok';
+    const byDay = distributeSteps(prev, readings);
+    // önce kaydet ve günlüğü temizle: yazma başarısız olsa da aynı adımlar ikinci kez eklenmesin
+    localStorage.setItem(KEY, JSON.stringify(last));
+    clearStepLog(last.time);
+    for (const [date, n] of byDay) await addTrackerValue('steps', date, n);
+    if (byDay.size) notify('daily_trackers');
+    return r.steps < 0 ? 'idle' : 'ok';
   } catch (e) {
     console.warn('Adım sayacı okunamadı', e);
     return 'idle';

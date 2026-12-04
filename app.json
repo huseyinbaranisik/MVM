@@ -2,7 +2,7 @@
   "expo": {
     "name": "MVM",
     "slug": "mvmapp",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mvmapp",
@@ -10,7 +10,7 @@
     "ios": {},
     "android": {
       "package": "com.mvm.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "adaptiveIcon": {
         "backgroundColor": "#0E0C0B",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -79,7 +79,11 @@
           ]
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

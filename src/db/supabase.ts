@@ -4,10 +4,16 @@ import 'react-native-url-polyfill/auto';
 import { createClient } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 
+import { cachingFetch } from '@/db/offline';
+
 export const supabase = createClient(
   process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
-  { auth: { storage: localStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } },
+  {
+    auth: { storage: localStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
+    // ağ yokken son okumalar gösterilir (src/db/offline.ts)
+    global: { fetch: cachingFetch },
+  },
 );
 
 // Uygulama ön plandayken oturum anahtarını yenile, arka plandayken dur (Supabase RN önerisi).

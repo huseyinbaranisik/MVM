@@ -1,6 +1,8 @@
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
+import { forgetWorkouts } from '@/db/localWorkouts';
+import { deleteAllProgressPhotos } from '@/db/repos/progressPhotos';
 import { getSetting } from '@/db/repos/settings';
 import { must, supabase } from '@/db/supabase';
 import { t } from '@/i18n';
@@ -8,7 +10,7 @@ import { t } from '@/i18n';
 /** Kullanıcının kendi verisini tuttuğu tüm tablolar (RLS yalnızca kendi satırlarını döndürür). */
 const TABLES = [
   'settings', 'workout_templates', 'template_exercises', 'day_schedule_items', 'workout_sessions', 'session_sets',
-  'habits', 'habit_logs', 'daily_trackers', 'tracker_settings', 'sleep_logs', 'body_measurements', 'user_foods',
+  'habits', 'habit_logs', 'daily_trackers', 'tracker_settings', 'sleep_logs', 'body_measurements', 'progress_photos', 'user_foods',
   'food_logs', 'user_exercises', 'exercise_favorites', 'streak_days', 'streak_state', 'badges',
 ] as const;
 
@@ -28,6 +30,8 @@ export async function exportMyData() {
 export async function deleteMyAccount() {
   const p = await getSetting('profile');
   if (p.avatarPath) must(await supabase.storage.from('avatars').remove([p.avatarPath]));
+  await deleteAllProgressPhotos();
   must(await supabase.rpc('delete_my_account'));
+  forgetWorkouts();
   await supabase.auth.signOut({ scope: 'local' });
 }

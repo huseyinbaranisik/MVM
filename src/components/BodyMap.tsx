@@ -31,7 +31,9 @@ export type MapMode = 'region' | 'part';
  * bölge modunda bir bölgenin herhangi bir parçası vurgulanırsa bütün bölge vurgulanır.
  * onPress: bölge modunda bölge id'si, parça modunda kas id'si ile çağrılır.
  */
-export function BodyMap({ side, mode, width, primary = [], secondary = [], onPress, crop }: {
+export function BodyMap({ side, mode, width, primary = [], secondary = [], onPress, crop, tones }: {
+  /** bölge modunda bölge id'sine göre dolgu rengi (ör. kas dengesi); yoksa varsayılan tonlar */
+  tones?: ReadonlyMap<string, string>;
   /** verilirse sadece bu bölge çizilir (odaklı mini harita) */
   crop?: Crop | null;
   side: Side;
@@ -84,7 +86,7 @@ export function BodyMap({ side, mode, width, primary = [], secondary = [], onPre
         ))}
         {/* bölge modu: her bölge önceden birleştirilmiş tek şekil (scripts/build-body-regions.py) */}
         {mode === 'region' ? bodyRegions[side].map((r) => (
-          <MusclePath key={r.id} id={r.id} d={r.d} tone={regionTone.get(r.id)!} level={level(r.id)}
+          <MusclePath key={r.id} id={r.id} d={r.d} tone={tones?.get(r.id) ?? regionTone.get(r.id)!} level={level(r.id)}
             strokeWidth={STROKE_PX / scale} unit={r.id} onPress={onPress ? handlePress : undefined} />
         )) : data.muscles.map((m, i) => (
           <MusclePath key={i} id={m.id} d={m.d} clipId={m.clip ? `${side}-clip-${i}` : undefined} tone={partTone.get(m.id)!}

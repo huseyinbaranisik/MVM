@@ -104,6 +104,8 @@ export default function ProfileScreen() {
       </View>
 
       <View style={styles.card}>
+        <LinkRow icon="straighten" label={t('Vücut ölçüleri')} onPress={() => router.push('/measurements')} />
+        <LinkRow icon="photo_library" label={t('İlerleme fotoğrafları')} onPress={() => router.push('/progress-photos')} />
         <LinkRow icon="dashboard_customize" label={t('Ana ekran düzeni')} onPress={() => router.push('/home-layout')} />
         <LinkRow icon="settings" label={t('Ayarlar')} onPress={() => router.push('/settings')} />
       </View>
@@ -148,7 +150,7 @@ function StreakStat({ icon, color, value, label }: { icon: 'local_fire_departmen
   );
 }
 
-function LinkRow({ icon, label, onPress }: { icon: 'dashboard_customize' | 'settings'; label: string; onPress: () => void }) {
+function LinkRow({ icon, label, onPress }: { icon: 'straighten' | 'photo_library' | 'dashboard_customize' | 'settings'; label: string; onPress: () => void }) {
   return (
     <PressableScale style={styles.link} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
       <Icon name={icon} color={colors.accent} size={22} />

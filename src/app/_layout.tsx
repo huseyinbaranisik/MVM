@@ -21,6 +21,9 @@ import { colors, spacing, type } from '@/theme';
 import { t } from '@/i18n';
 import { OfflineSync } from '@/components/OfflineSync';
 import { clearOfflineData } from '@/db/offline';
+import { Image } from 'expo-image';
+import { WaterReminderSync } from '@/components/WaterReminderSync';
+import { cancelWaterReminders } from '@/services/waterReminderSync';
 
 const navTheme = {
   ...(colors.dark ? DarkTheme : DefaultTheme),
@@ -55,8 +58,14 @@ function AuthGate({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     // ilk oturum ve token yenileme olaylarında her şeyi yeniden yükletme: açılışta tüm sorgular iki kez çalışıyordu
     const { data } = supabase.auth.onAuthStateChange((e, s) => {
-      setSession(s);
-      if (e === 'SIGNED_OUT') clearOfflineData(); // başka hesabın saklanmış verisi görünmesin
+      // anahtar yenilenemediğinde (ağ yok) oturumsuz olay gelir; gerçek çıkış yalnızca SIGNED_OUT'tur
+      if (s || e === 'SIGNED_OUT') setSession(s);
+      if (e === 'SIGNED_OUT') { // başka hesabın saklanmış verisi ve fotoğrafları cihazda kalmasın
+        clearOfflineData();
+        void cancelWaterReminders();
+        Image.clearDiskCache().catch(() => {});
+        Image.clearMemoryCache().catch(() => {});
+      }
       if (e === 'SIGNED_IN' || e === 'SIGNED_OUT' || e === 'USER_UPDATED') notify('*');
     });
     return () => data.subscription.unsubscribe();
@@ -100,6 +109,7 @@ export default function RootLayout() {
             <OfflineSync />
             <StreakSync />
             <WidgetSync />
+            <WaterReminderSync />
             <Stack screenOptions={{ headerShown: false, animation: 'ios_from_right', contentStyle: { backgroundColor: colors.background } }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />

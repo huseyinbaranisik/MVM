@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
+import { MuscleBalance } from '@/components/MuscleBalance';
 import { Screen } from '@/components/Screen';
 import { savedChartKind, StatChart, CHART_KEY, type ChartKind } from '@/components/StatChart';
 import { NumberPrompt } from '@/components/ui/NumberPrompt';
@@ -104,6 +105,8 @@ export default function StatsScreen() {
           <Appear index={3}><Text style={styles.section}>{t('Antrenman')}</Text></Appear>
           <Appear index={4}><StatChart kind={chart} title={t('Haftalık antrenman')} unit="" digits={1} bars points={weeklyTotals(d.workouts, from, to)} color={colors.primaryLight} height={110} /></Appear>
           <Appear index={5}><StatChart kind={chart} title={t('Haftalık hacim')} unit="kg" bars points={weeklyTotals(d.volume, from, to)} color={colors.accent} height={110} /></Appear>
+
+          <Appear index={6}><MuscleBalance from={from} to={to} /></Appear>
 
           <Appear index={6}><Text style={styles.section}>{t('Günlük')}</Text></Appear>
           <Appear index={7}><StatChart kind={chart} title={t('Adım')} unit="" points={b(d.steps)} color={colors.success} goal={d.goals.steps} height={110} /></Appear>

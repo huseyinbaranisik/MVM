@@ -114,7 +114,7 @@ function ItemPage({ item, date, dayLabel, progress, stepGoal, steps }: {
         variant="primary"
         // geçmiş günlere sonradan kayıt girilmez, gelecek günler de bugünden başlatılamaz
         disabled={progress.finished || date !== today()}
-        onPress={async () => { if (templateId) router.push(`/workout/${await startSession(templateId, date)}`); }}
+        onPress={async () => { if (templateId) router.push(`/workout/${await startSession(templateId, date, item.templateName)}`); }}
       />
     </View>
   );

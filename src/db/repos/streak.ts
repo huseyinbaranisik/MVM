@@ -3,6 +3,7 @@ import { getSetting } from '@/db/repos/settings';
 import { maybe, must, supabase } from '@/db/supabase';
 import { diffDays, today, type DateStr } from '@/services/dates';
 import { buildDayInputs, computeStreak, diffStreakDays, type StreakStatus } from '@/services/streakService';
+import { pendingDone } from '@/db/localWorkouts';
 
 /** Bu tablolar değişince seri yeniden hesaplanır (streak_* tabloları burada yok: kendi yazması döngü yapmaz). */
 export const STREAK_INPUT_TABLES = new Set(['workout_sessions', 'habit_logs', 'habits', 'daily_trackers', 'tracker_settings', 'day_schedule_items', 'settings']);
@@ -32,7 +33,8 @@ export async function evaluateStreak(todayStr: DateStr = today()) {
 
   const inputs = buildDayInputs(from, todayStr, {
     workoutWeekdays: new Set(must(plan).map((p) => p.weekday as number)),
-    doneDates: new Set(must(sessions).map((s) => s.date as string)),
+    // telefonda bitmiş ama sunucuya gönderilmemiş antrenmanlar da sayılır: yoksa dondurma hakkı boşa harcanırdı
+    doneDates: new Set([...must(sessions).map((s) => s.date as string), ...pendingDone().map((w) => w.date)]),
     steps: new Map(must(steps).map((r) => [r.date as string, r.value as number])),
     stepGoal: must(goal)?.goal ?? Infinity,
     habits: must(habits),

@@ -14,9 +14,11 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { LoadingScreen } from '@/components/ui/Skeleton';
 import { confirm } from '@/components/ui/overlays';
 import { PillButton } from '@/components/ui/PillButton';
-import { getSession, getSessionSets, getPreviousSets, saveSet, deleteSet, endSession, type SessionSet } from '@/db/repos/sessions';
-import { getSetting } from '@/db/repos/settings';
-import { getTemplateExercises, summary, type TemplateExercise } from '@/db/repos/templates';
+import { getSession, getSessionSets, saveSet, deleteSet, endSession } from '@/db/repos/sessions';
+import { DEFAULT_SETTINGS, getSetting } from '@/db/repos/settings';
+import { summary, type TemplateExercise } from '@/db/repos/templates';
+import { getWorkoutPlan, type WorkoutPlan } from '@/db/repos/workoutPlan';
+import { withTimeout } from '@/db/offline';
 import { useDb } from '@/db/useDb';
 import { today } from '@/services/dates';
 import { play } from '@/services/sounds';
@@ -44,19 +46,22 @@ export default function ActiveWorkout() {
 
   const data = useDb(async () => {
     const session = await getSession(sessionId);
-    const plan = session?.template_id ? await getTemplateExercises(session.template_id) : [];
-    const prev: Record<string, SessionSet[]> = {};
-    for (const x of plan) prev[x.exercise_id] = await getPreviousSets(x.exercise_id, sessionId);
-    return { session, plan, prev, done: await getSessionSets(sessionId), rest: await getSetting('restSec') };
-  }, [sessionId], ['workout_sessions', 'session_sets', 'template_exercises', 'user_exercises', 'exercise_favorites', 'settings']);
+    const [p, rest] = await Promise.all([
+      session?.template_id ? getWorkoutPlan(session.template_id) : { plan: [], prev: {} } as WorkoutPlan,
+      withTimeout(getSetting('restSec'), 4000).catch(() => DEFAULT_SETTINGS.restSec),
+    ]);
+    return { session, ...p, rest };
+  }, [sessionId], ['workout_sessions', 'template_exercises', 'user_exercises', 'exercise_favorites', 'settings']);
+  // setler ayrı okunur: etkin antrenmanda telefondan gelir, set işaretlenince ağ beklenmez
+  const done = useDb(() => getSessionSets(sessionId), [sessionId], ['session_sets', 'workout_sessions']);
 
   const [inputs, setInputs] = useState<Inputs>({});
   const [stopwatch, setStopwatch] = useState<{ key: string; startedAt: number } | null>(null);
   const [picking, setPicking] = useState<(SetPickerTarget & { key: string }) | null>(null);
   const pickingKey = picking?.key; // closure'da null olabilen state'e dokunmamak için
 
-  if (!data?.session) return <LoadingScreen blocks={[60, 320, 320]} />;
-  const { session, plan, prev, done, rest } = data;
+  if (!data?.session || !done) return <LoadingScreen blocks={[60, 320, 320]} />;
+  const { session, plan, prev, rest } = data;
   const doneMap = new Map(done.map((s) => [keyOf(s.exercise_id, s.set_index), s]));
   const totalSets = plan.reduce((a, x) => a + x.sets, 0);
   const elapsed = (now - new Date(session.started_at).getTime()) / 1000;

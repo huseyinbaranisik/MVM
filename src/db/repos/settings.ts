@@ -14,7 +14,7 @@ export interface Settings {
   };
   weightUnit: 'kg' | 'lb';
   restSec: { heavy: number; normal: number };
-  notifications: { streakReminder: string | null; bedtimeReminder: string | null };
+  notifications: { streakReminder: string | null; bedtimeReminder: string | null; waterReminder: boolean };
   streakRule: StreakRule;
   morningSleepPrompt: boolean;
   lastSleepPrompt: string | null;
@@ -34,7 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   profile: { name: '', age: null, sex: null, targetWeightKg: null, avatarPath: null, avatarUpdatedAt: null },
   weightUnit: 'kg',
   restSec: { heavy: 120, normal: 75 },
-  notifications: { streakReminder: '20:00', bedtimeReminder: null },
+  notifications: { streakReminder: '20:00', bedtimeReminder: null, waterReminder: false },
   streakRule: DEFAULT_RULE,
   morningSleepPrompt: true,
   lastSleepPrompt: null,

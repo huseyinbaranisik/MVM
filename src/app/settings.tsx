@@ -17,6 +17,8 @@ import { CustomThemeSheet } from '@/components/CustomThemeSheet';
 import { loadCustomColors, PALETTES, themeId, type ThemeId } from '@/theme/colors';
 import { setLanguage, setTheme } from '@/theme/select';
 import { isEn, t } from '@/i18n';
+import { pendingWorkouts } from '@/db/localWorkouts';
+import { queuedWrites } from '@/db/offline';
 
 const THEMES = (Object.entries(PALETTES) as [ThemeId, (typeof PALETTES)[ThemeId]][])
   .map(([id, p]) => ({ id, name: t(p.name), swatch: [p.bg, p.primary, p.highlight] }));
@@ -47,7 +49,9 @@ export default function SettingsScreen() {
   };
 
   const signOut = async () => {
-    if (await confirm({ title: t('Çıkış yapılsın mı?'), confirmLabel: t('Çıkış yap') })) await supabase.auth.signOut();
+    const message = queuedWrites().length ? t('Sunucuya gönderilmemiş su, adım ya da görev kayıtların silinecek. Önce internete bağlanmanı öneririz.')
+      : pendingWorkouts().length ? t('Gönderilmemiş antrenmanın telefonda kalır ve yeniden giriş yapınca gönderilir.') : undefined;
+    if (await confirm({ title: t('Çıkış yapılsın mı?'), message, confirmLabel: t('Çıkış yap') })) await supabase.auth.signOut();
   };
 
   const exportData = async () => {

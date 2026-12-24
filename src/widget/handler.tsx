@@ -5,6 +5,7 @@ import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
 import { addTrackerValue } from '@/db/repos/trackers';
 import { today } from '@/services/dates';
 import { syncStepCounter } from '@/services/stepCounter';
+import { syncWaterReminders } from '@/services/waterReminderSync';
 import { getWidgetData } from '@/widget/data';
 import { TodayWidget } from '@/widget/TodayWidget';
 
@@ -21,6 +22,7 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
       if (d.signedIn) await addTrackerValue('water', today(), d.glassMl);
     }
     props.renderWidget(<TodayWidget data={await getWidgetData()} size={props.widgetInfo} />);
+    if (props.widgetAction === 'WIDGET_CLICK') await syncWaterReminders(); // eklenen bardak hatırlatmaya da yansısın
   } catch (e) {
     console.warn('Widget güncellenemedi', e);
   }

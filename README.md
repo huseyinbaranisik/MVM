@@ -33,7 +33,9 @@ MVM is a personal Android app for strength training and daily habits. Plan your 
   <tr><td><b>Streak and level</b></td><td>Finish your workout, or hit your step goal or tasks on a rest day, to keep the streak. Earn XP, climb nine ranks and 100 levels. Streak freezes (up to 3) cover missed days.</td></tr>
   <tr><td><b>Statistics</b></td><td>Weight with a goal line, workouts, volume, water, steps, calories, sleep and total XP over 7, 30, 90 days or a year. Show every chart as lines or bars.</td></tr>
   <tr><td><b>Look and feel</b></td><td>Turkish or English. Fifteen themes plus a custom one; theme and language follow your account to a new phone. Drag cards to arrange the home screen. Sound effects can be turned off.</td></tr>
-  <tr><td><b>Offline</b></td><td>Without a connection the app shows your last data. Water, steps and tasks you log are queued and sent when you're back online.</td></tr>
+  <tr><td><b>Body progress</b></td><td>Private progress photos: a gallery, a day-by-day view and a before/after slider. Waist, chest, arm, thigh and hip measurements with charts. A colored body map shows how many sets each muscle gets per week.</td></tr>
+  <tr><td><b>Reminders</b></td><td>Evening streak reminder, bedtime reminder, and a water reminder that only speaks up when you fall behind.</td></tr>
+  <tr><td><b>Offline</b></td><td>Without a connection the app shows your last data. Whole workouts, water, steps and tasks are saved on the phone and sent when you're back online.</td></tr>
 </table>
 
 ## Home screen widget
@@ -139,7 +141,9 @@ MVM, kuvvet antrenmanı ve günlük alışkanlıklar için kişisel bir Android 
   <tr><td><b>Seri ve seviye</b></td><td>Antrenmanı bitir, dinlenme gününde adım hedefini ya da görevleri tamamla. XP kazan, dokuz rank ve 100 seviye. Dondurma hakları (en fazla 3) kaçan günü korur.</td></tr>
   <tr><td><b>İstatistik</b></td><td>Hedef çizgili kilo grafiği; antrenman, hacim, su, adım, kalori, uyku ve toplam XP. 7, 30, 90 gün ya da 1 yıl. Grafikler çizgi ya da sütun olarak gösterilebilir.</td></tr>
   <tr><td><b>Görünüm</b></td><td>Türkçe ya da İngilizce. On beş tema ve özel tema; tema ve dil hesabınla yeni telefona gelir. Ana ekran kartlarını sürükleyerek diz. Ses efektleri kapatılabilir.</td></tr>
-  <tr><td><b>Çevrimdışı</b></td><td>Bağlantı yokken son verilerin görünür. Su, adım ve görev kayıtları kuyruğa alınır, bağlantı gelince gönderilir.</td></tr>
+  <tr><td><b>Vücut gelişimi</b></td><td>Yalnızca senin görebildiğin ilerleme fotoğrafları: galeri, gün gün gezinme ve önce/sonra karşılaştırması. Bel, göğüs, kol, üst bacak ve kalça ölçüleri. Renkli vücut haritası her kasın haftada kaç set çalıştığını gösterir.</td></tr>
+  <tr><td><b>Hatırlatıcılar</b></td><td>Akşam seri hatırlatması, yatma saati ve yalnızca hedefin gerisinde kalınca gelen su hatırlatıcısı.</td></tr>
+  <tr><td><b>Çevrimdışı</b></td><td>Bağlantı yokken son verilerin görünür. Antrenmanın tamamı, su, adım ve görevler telefona kaydedilir, bağlantı gelince gönderilir.</td></tr>
 </table>
 
 ### Ana ekran widget'ı

@@ -8,6 +8,8 @@ const CACHE_PREFIX = 'mvm.cache:';
 const CACHE_INDEX = 'mvm.cacheIndex';
 const CACHE_MAX = 400;
 const QUEUE_KEY = 'mvm.offlineQueue';
+/** Telefona indirilmiş antrenman planları (src/db/repos/workoutPlan.ts) */
+export const PLANS_KEY = 'mvm.plans';
 
 const store = () => globalThis.localStorage as Storage | undefined;
 
@@ -15,6 +17,14 @@ const store = () => globalThis.localStorage as Storage | undefined;
 export function isNetworkError(e: unknown) {
   const msg = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e);
   return e instanceof TypeError || /network request failed|failed to fetch|network error|load failed|timed? ?out/i.test(msg);
+}
+
+/** Söz `ms` içinde sonuçlanmazsa ağ hatası sayılır (işlem arkada sürer). */
+export function withTimeout<T>(p: PromiseLike<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Request timed out')), ms);
+    p.then((v) => { clearTimeout(timer); resolve(v); }, (e) => { clearTimeout(timer); reject(e); });
+  });
 }
 
 // ---- okuma önbelleği ----
@@ -51,19 +61,31 @@ export function clearOfflineData() {
     index.forEach((k) => s.removeItem(k));
     s.removeItem(CACHE_INDEX);
     s.removeItem(QUEUE_KEY);
+    s.removeItem(PLANS_KEY);
+    s.removeItem('mvm.plansWarmed');
   } catch { /* yok say */ }
 }
 
 const KEEP_HEADERS = ['content-type', 'content-range'];
 
-/** Supabase istemcisine verilen fetch: okumaları saklar, ağ yoksa saklananı döner. */
-export const cachingFetch: typeof fetch = async (input, init) => {
+/** Supabase istemcisine verilen fetch: okumaları saklar, ağ yoksa saklananı döner. `blocked` istekler ağ yokmuş gibi işlenir. */
+export async function cachingFetch(input: RequestInfo | URL, init?: RequestInit, blocked?: (url: string, headers: Headers) => boolean): Promise<Response> {
+  // yazmalar ve dosya yüklemeleri doğrudan gider: Request kurmak gövdeyi (ör. fotoğraf) boşuna kopyalar
+  if (init?.method && !/^(get|head)$/i.test(init.method)) {
+    if (blocked?.(typeof input === 'object' && 'url' in input ? input.url : String(input), new Headers(init.headers))) throw new TypeError('Network request failed');
+    return fetch(input, init);
+  }
   const req = new Request(input, init);
   const method = req.method.toUpperCase();
   const cacheable = (method === 'GET' || method === 'HEAD') && req.url.includes('/rest/v1/');
-  if (!cacheable) return fetch(input, init);
+  const stop = blocked?.(req.url, req.headers);
+  if (!cacheable) {
+    if (stop) throw new TypeError('Network request failed');
+    return fetch(input, init);
+  }
   const key = cacheKey(req.url, method, req.headers);
   try {
+    if (stop) throw new TypeError('Network request failed');
     const res = await fetch(input, init);
     if (res.ok) {
       const body = method === 'HEAD' ? '' : await res.clone().text();
@@ -75,7 +97,7 @@ export const cachingFetch: typeof fetch = async (input, init) => {
     if (!c) throw e;
     return new Response(method === 'HEAD' ? null : c.body, { status: c.status, headers: c.headers });
   }
-};
+}
 
 // ---- yazma kuyruğu ----
 

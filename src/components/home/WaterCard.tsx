@@ -5,10 +5,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Counter, counterSlot, TrackerCard } from '@/components/TrackerCard';
 import { WeekBars } from '@/components/WeekBars';
 import { NumberPrompt } from '@/components/ui/NumberPrompt';
+import { toast } from '@/components/ui/overlays';
 import { SegmentedControl } from '@/components/ui/PillButton';
 import { Sheet, SheetRow } from '@/components/ui/Sheet';
+import { getSetting, setSetting } from '@/db/repos/settings';
 import { addTrackerValue, getTrackerHistory, getTrackerSettings, getTrackerValue, updateTrackerSettings } from '@/db/repos/trackers';
 import { useDb, useOptimistic } from '@/db/useDb';
+import { ensurePermission } from '@/services/notifications';
 import { play } from '@/services/sounds';
 import { addDays } from '@/services/dates';
 import { formatWater, waterFromDisplay, waterToDisplay, waterUnitLabel, type WaterUnit } from '@/services/units';
@@ -18,9 +21,9 @@ import { t } from '@/i18n';
 
 export function WaterCard({ date, size = 'small' }: { date: string; size?: 'small' | 'large' }) {
   const data = useDb(async () => ({
-    date, ml: await getTrackerValue('water', date), s: await getTrackerSettings('water'),
+    date, ml: await getTrackerValue('water', date), s: await getTrackerSettings('water'), notif: await getSetting('notifications'),
     week: new Map((await getTrackerHistory('water', addDays(date, -6), date)).map((r) => [r.date, r.value])),
-  }), [date], ['daily_trackers', 'tracker_settings']);
+  }), [date], ['daily_trackers', 'tracker_settings', 'settings']);
   const [open, setOpen] = useState<'menu' | 'goal' | 'glass' | null>(null);
   const [mlShown, applyMl] = useOptimistic(data?.ml);
 
@@ -33,6 +36,14 @@ export function WaterCard({ date, size = 'small' }: { date: string; size?: 'smal
   const weekVals = [...data.week.values()];
   const avg = weekVals.length ? weekVals.reduce((a, v) => a + v, 0) / 7 : 0;
   const hit = weekVals.filter((v) => v >= data.s!.goal).length;
+  const toggleReminder = async () => {
+    const on = !data.notif.waterReminder;
+    if (on && !(await ensurePermission())) { toast(t('Bildirim izni verilmedi.')); return; }
+    try {
+      await setSetting('notifications', { ...data.notif, waterReminder: on });
+      if (on) toast(t('Hedefin gerisinde kalırsan 11, 14, 17 ve 20\'de hatırlatacağız.'));
+    } catch { toast(t('Kaydedilemedi, bağlantını kontrol et.')); }
+  };
   const counter = (
     <Counter
       minusLabel={t('Bir bardak çıkar')} plusLabel={t('Bir bardak ekle')}
@@ -71,6 +82,7 @@ export function WaterCard({ date, size = 'small' }: { date: string; size?: 'smal
           />
         </View>
         <SheetRow label={t('Bardak hacmi')} value={`${glass} ml`} onPress={() => setOpen('glass')} />
+        <SheetRow label={t('Su hatırlatıcısı')} value={data.notif.waterReminder ? t('Açık') : t('Kapalı')} onPress={toggleReminder} />
         <SheetRow label={t('Geçmişi gör')} onPress={() => { close(); router.push('/tracker/water'); }} />
       </Sheet>
       <NumberPrompt

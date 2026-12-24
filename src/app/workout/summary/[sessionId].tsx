@@ -30,8 +30,9 @@ export default function WorkoutSummary() {
       session,
       sets,
       catalog,
-      prs: findPRs(sets, await getPreviousBests(sessionId)),
-      prev: await getPreviousTemplateSession(sessionId, session?.template_id ?? null),
+      // internet yoksa özet yine açılır; rekor ve kıyas, bağlantı gelince eklenir
+      prs: findPRs(sets, await getPreviousBests(sessionId).catch(() => new Map())),
+      prev: await getPreviousTemplateSession(sessionId, session?.template_id ?? null).catch(() => null),
     };
   }, [sessionId], ['workout_sessions', 'session_sets', 'user_exercises', 'exercise_favorites']);
   const [info, setInfo] = useState(false);
